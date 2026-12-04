@@ -1,0 +1,21 @@
+name: sing-box-client
+
+services:
+  sing-box-client:
+    image: huoshan12345/sing-box-client:latest
+    # build: .
+    container_name: sing-box-client
+    restart: always
+    ports:
+      - 1080:1080
+    environment:
+      # Supported values: shadowsocks (default), anytls
+      PROXY_TYPE: anytls
+      PROXY_ADDRESS: changeme
+      PROXY_PORT: 443
+      PROXY_PASSWORD: changeme
+      # Optional for anytls:
+      # PROXY_SNI: example.com
+      # PROXY_INSECURE: "false"
+      # Required for shadowsocks:
+      # PROXY_ENCRYPTION: 2022-blake3-aes-128-gcm
