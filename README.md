@@ -19,11 +19,3 @@ Unified repository for building and pushing custom Docker images to Docker Hub (
 
 - Pushing to `main` builds only the image directories modified in the push (changes to `docker-compose*.yml` do not trigger image builds). Pushing changes to `.github/workflows/build.yml` builds all images.
 - Manual runs (`workflow_dispatch`) accept a `target` string: `all` (default) or comma-separated image names (for example `nezha,nginx-extra`).
-
-## Secrets (SOPS)
-
-Sensitive Docker Compose overrides are stored as SOPS-encrypted `*.encrypted.yml` files using age keys defined in `build/.sops.yaml`. Decrypted `*.decrypted.yml` files are gitignored.
-
-- Decrypt locally: `./build/decrypt.ps1`
-- Encrypt changes: `./build/encrypt.ps1`
-- Run `v2fly-client` locally after decrypting: `docker compose -f images/v2fly-client/docker-compose.yml -f images/v2fly-client/docker-compose.decrypted.yml up -d`
