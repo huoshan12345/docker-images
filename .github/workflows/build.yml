@@ -1,0 +1,143 @@
+name: Build
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - images/**
+      - .github/workflows/build.yml
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Image(s) to build ("all" or comma-separated names, e.g. nezha,nginx-extra)
+        type: string
+        default: all
+        required: true
+
+env:
+  DOCKERHUB_USERNAME: huoshan12345
+  IMAGES: v2fly-client nginx-extra nezha
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.filter.outputs.images }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Determine target images
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TARGET: ${{ inputs.target }}
+          BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          read -r -a ALL_IMAGES <<< "${IMAGES}"
+          SELECTED=()
+
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            TARGET="$(printf '%s' "${INPUT_TARGET}" | tr -d '[:space:]')"
+            if [ -z "${TARGET}" ] || [ "${TARGET}" = "all" ]; then
+              SELECTED=("${ALL_IMAGES[@]}")
+            else
+              IFS=',' read -r -a REQUESTED <<< "${TARGET}"
+              for req in "${REQUESTED[@]}"; do
+                [ -z "${req}" ] && continue
+                matched=false
+                for img in "${ALL_IMAGES[@]}"; do
+                  if [ "${req}" = "${img}" ]; then
+                    matched=true
+                    break
+                  fi
+                done
+                if [ "${matched}" != "true" ]; then
+                  echo "::error::Unknown image target '${req}'. Valid targets: all, ${IMAGES}"
+                  exit 1
+                fi
+                SELECTED+=("${req}")
+              done
+            fi
+          else
+            if [ -z "${BEFORE_SHA}" ] \
+              || [ "${BEFORE_SHA}" = "0000000000000000000000000000000000000000" ] \
+              || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              SELECTED=("${ALL_IMAGES[@]}")
+            else
+              CHANGED="$(git diff --name-only "${BEFORE_SHA}" "${CURRENT_SHA}")"
+              if printf '%s\n' "${CHANGED}" | grep -qx '\.github/workflows/build\.yml'; then
+                SELECTED=("${ALL_IMAGES[@]}")
+              else
+                for img in "${ALL_IMAGES[@]}"; do
+                  if printf '%s\n' "${CHANGED}" \
+                    | grep -E "^images/${img}/" \
+                    | grep -Ev "^images/${img}/docker-compose(\.[^/]+)?\.ya?ml$" \
+                    | grep -q .; then
+                    SELECTED+=("${img}")
+                  fi
+                done
+              fi
+            fi
+          fi
+
+          if [ "${#SELECTED[@]}" -eq 0 ]; then
+            IMAGES_JSON='[]'
+          else
+            IMAGES_JSON="$(printf '%s\n' "${SELECTED[@]}" | jq -R . | jq -cs 'unique')"
+          fi
+
+          echo "Target images: ${IMAGES_JSON}"
+          echo "images=${IMAGES_JSON}" >> "${GITHUB_OUTPUT}"
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.images != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.changes.outputs.images) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Prepare build context
+        id: prepare
+        env:
+          IMAGE_NAME: ${{ matrix.image }}
+          IMAGE_DIR: images/${{ matrix.image }}
+          WORK_DIR: ${{ runner.temp }}/build-context/${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          rm -rf "${WORK_DIR}"
+
+          if [ -f "${IMAGE_DIR}/prepare.sh" ]; then
+            bash "${IMAGE_DIR}/prepare.sh"
+          else
+            {
+              echo "context=${IMAGE_DIR}"
+              echo "tags<<EOF"
+              echo "${DOCKERHUB_USERNAME}/${IMAGE_NAME}:latest"
+              echo "EOF"
+            } >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ steps.prepare.outputs.context }}
+          push: true
+          tags: ${{ steps.prepare.outputs.tags }}
+          build-args: ${{ steps.prepare.outputs.build_args }}

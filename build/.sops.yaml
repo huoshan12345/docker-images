@@ -1,0 +1,5 @@
+creation_rules:
+  - path_regex: \.(encrypted|decrypted)\.(yml|yaml)$
+    age: >-
+      age1r7qeyxw68lx3e7hkvlacp9e7z2z4grkys8xkz4cqcpwmtfc8x9hsd076cr,
+      age105krskek38achvgqsfwq7ujvfvudt8xmpkmz8nk6l2hq7lzv2cdqqdvnsy

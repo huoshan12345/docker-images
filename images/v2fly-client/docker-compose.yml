@@ -1,0 +1,9 @@
+name: v2fly-client
+
+services:
+  v2fly-client:
+    build: .
+    container_name: v2fly-client
+    restart: always
+    ports:
+      - 1080:1080
