@@ -1,0 +1,32 @@
+name: xray-client
+
+services:
+  xray-client:
+    image: huoshan12345/xray-client:latest
+    # build: .
+    container_name: xray-client
+    restart: always
+    ports:
+      - "1080:1080/tcp"
+      - "1080:1080/udp"
+    environment:
+      # Supported values: vless-reality (default), vless-xhttp-reality, shadowsocks
+      PROXY_TYPE: vless-reality
+      PROXY_ADDRESS: changeme
+      PROXY_PORT: "443"
+      PROXY_UUID: changeme
+      PROXY_SNI: www.microsoft.com
+      PROXY_PUBLIC_KEY: changeme
+      # Optional for vless-reality / vless-xhttp-reality:
+      # PROXY_SHORT_ID: ""
+      # PROXY_FINGERPRINT: chrome
+      # PROXY_FLOW: xtls-rprx-vision
+      # PROXY_ENCRYPTION: none
+      # PROXY_SPIDER_X: ""
+      # Optional for vless-xhttp-reality:
+      # PROXY_XHTTP_PATH: /
+      # PROXY_XHTTP_HOST: ""
+      # PROXY_XHTTP_MODE: auto
+      # Required for shadowsocks:
+      # PROXY_PASSWORD: changeme
+      # PROXY_ENCRYPTION: 2022-blake3-aes-128-gcm

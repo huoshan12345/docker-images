@@ -16,7 +16,7 @@ on:
 
 env:
   DOCKERHUB_USERNAME: huoshan12345
-  IMAGES: v2fly-client sing-box-client nginx-extra nezha
+  IMAGES: v2fly-client sing-box-client xray-client nginx-extra nezha
 
 jobs:
   changes:
