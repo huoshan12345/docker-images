@@ -9,7 +9,7 @@ services:
     ports:
       - 1080:1080
     environment:
-      # Supported values: shadowsocks (default), anytls
+      # Supported values: shadowsocks (default), anytls, vless-reality
       PROXY_TYPE: anytls
       PROXY_ADDRESS: changeme
       PROXY_PORT: 443
@@ -19,3 +19,11 @@ services:
       # PROXY_INSECURE: "false"
       # Required for shadowsocks:
       # PROXY_ENCRYPTION: 2022-blake3-aes-128-gcm
+      # Required for vless-reality (PROXY_PASSWORD is not used):
+      # PROXY_UUID: changeme
+      # PROXY_SNI: www.microsoft.com
+      # PROXY_PUBLIC_KEY: changeme
+      # Optional for vless-reality:
+      # PROXY_SHORT_ID: ""
+      # PROXY_FINGERPRINT: chrome
+      # PROXY_FLOW: xtls-rprx-vision

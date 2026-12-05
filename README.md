@@ -7,7 +7,7 @@ Unified repository for building and pushing custom Docker images to Docker Hub (
 | Directory | Image | Tags | Notes |
 | :--- | :--- | :--- | :--- |
 | `images/v2fly-client` | `huoshan12345/v2fly-client` | `:latest` | Custom v2fly client with env-based entrypoint |
-| `images/sing-box-client` | `huoshan12345/sing-box-client` | `:latest` | Custom sing-box SOCKS5 client supporting Shadowsocks and AnyTLS via env vars |
+| `images/sing-box-client` | `huoshan12345/sing-box-client` | `:latest` | Custom sing-box SOCKS5 client supporting Shadowsocks, AnyTLS, and VLESS REALITY via env vars |
 | `images/nginx-extra` | `huoshan12345/nginx-extra` | `:latest`, `:<NGINX_VERSION>` | Official nginx modules Dockerfile with extra modules (`ndk`, `lua`, `subs-filter`) |
 | `images/nezha` | `huoshan12345/nezha` | `:latest`, `:<VERSION>` | Nezha dashboard built from upstream `nezhahq/nezha` |
 

@@ -10,6 +10,10 @@ PROXY_PASSWORD="${PROXY_PASSWORD:-}"
 PROXY_ENCRYPTION="${PROXY_ENCRYPTION:-}"
 PROXY_SNI="${PROXY_SNI:-}"
 PROXY_INSECURE="${PROXY_INSECURE:-false}"
+PROXY_UUID="${PROXY_UUID:-}"
+PROXY_PUBLIC_KEY="${PROXY_PUBLIC_KEY:-}"
+PROXY_SHORT_ID="${PROXY_SHORT_ID:-}"
+PROXY_FINGERPRINT="${PROXY_FINGERPRINT:-chrome}"
 
 require_var() {
   var_name="$1"
@@ -22,7 +26,6 @@ require_var() {
 
 require_var "PROXY_ADDRESS" "$PROXY_ADDRESS"
 require_var "PROXY_PORT" "$PROXY_PORT"
-require_var "PROXY_PASSWORD" "$PROXY_PASSWORD"
 
 case "$PROXY_PORT" in
   ''|0*|*[!0-9]*)
@@ -38,6 +41,7 @@ fi
 
 case "$PROXY_TYPE" in
   shadowsocks)
+    require_var "PROXY_PASSWORD" "$PROXY_PASSWORD"
     require_var "PROXY_ENCRYPTION" "$PROXY_ENCRYPTION"
     outbound=$(jq -n \
       --arg server "$PROXY_ADDRESS" \
@@ -54,6 +58,7 @@ case "$PROXY_TYPE" in
       }')
     ;;
   anytls)
+    require_var "PROXY_PASSWORD" "$PROXY_PASSWORD"
     sni="${PROXY_SNI:-$PROXY_ADDRESS}"
     case "$PROXY_INSECURE" in
       true|false) ;;
@@ -81,8 +86,43 @@ case "$PROXY_TYPE" in
         }
       }')
     ;;
+  vless-reality)
+    require_var "PROXY_UUID" "$PROXY_UUID"
+    require_var "PROXY_SNI" "$PROXY_SNI"
+    require_var "PROXY_PUBLIC_KEY" "$PROXY_PUBLIC_KEY"
+    flow="${PROXY_FLOW-xtls-rprx-vision}"
+    outbound=$(jq -n \
+      --arg server "$PROXY_ADDRESS" \
+      --argjson port "$PROXY_PORT" \
+      --arg uuid "$PROXY_UUID" \
+      --arg flow "$flow" \
+      --arg sni "$PROXY_SNI" \
+      --arg fingerprint "$PROXY_FINGERPRINT" \
+      --arg public_key "$PROXY_PUBLIC_KEY" \
+      --arg short_id "$PROXY_SHORT_ID" \
+      '{
+        type: "vless",
+        tag: "proxy",
+        server: $server,
+        server_port: $port,
+        uuid: $uuid,
+        tls: {
+          enabled: true,
+          server_name: $sni,
+          utls: {
+            enabled: true,
+            fingerprint: $fingerprint
+          },
+          reality: {
+            enabled: true,
+            public_key: $public_key,
+            short_id: $short_id
+          }
+        }
+      } + (if $flow != "" then { flow: $flow } else {} end)')
+    ;;
   *)
-    echo "Error: Unsupported PROXY_TYPE '$PROXY_TYPE' (expected: shadowsocks or anytls)" >&2
+    echo "Error: Unsupported PROXY_TYPE '$PROXY_TYPE' (expected: shadowsocks, anytls, or vless-reality)" >&2
     exit 1
     ;;
 esac
